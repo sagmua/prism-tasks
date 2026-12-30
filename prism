@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+command_path="$project_dir/Prism Tasks.app/Contents/MacOS/prism"
+if [[ ! -x "$command_path" ]]; then
+    printf '%s\n' '{"ok":false,"error":{"code":"app_not_built","message":"Run ./build.sh to build Prism Tasks and its CLI."}}'
+    exit 1
+fi
+exec "$command_path" "$@"

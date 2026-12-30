@@ -1,0 +1,1 @@
+Use the prism CLI to manage my Google Tasks from a shell on the Mac where Prism is installed. Run prism --help for usage, or "/Applications/Prism Tasks.app/Contents/MacOS/prism" --help if prism isn't on your PATH.

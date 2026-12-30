@@ -1,0 +1,10 @@
+/.build/
+/.build.*/
+*.app/
+.DS_Store
+client_secret*.json
+credentials.json
+PrismReleaseOAuth.json
+/dist/
+*.dmg
+*.dmg.sha256

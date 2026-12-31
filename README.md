@@ -4,6 +4,8 @@
 
 Prism Tasks is a native macOS app for Google Tasks. It uses SwiftUI and Apple system frameworks. It requires macOS 14 or newer and has no third-party dependencies.
 
+[Visit the Prism Tasks website](https://sagmua.github.io/prism-web/).
+
 **Prism runs on your Mac. No Prism server receives or stores your data.** The app, Quick Capture, and CLI sync changes directly with your Google Tasks account as soon as you save them. Sign-in tokens stay in macOS Keychain, and extra reminders stay on your Mac.
 
 The bundled `prism` CLI gives scripts and AI agents a way to manage tasks through a local shell. [Get the copy-and-paste agent prompt](AGENT-PROMPT.txt).

@@ -18,8 +18,15 @@ struct PrismApp: App {
 
     var body: some Scene {
         Window("Prism Tasks", id: "workspace") {
-            WorkspaceScene(store: store, appearance: appearance, accent: accent)
-                .preferredColorScheme(appearance.scheme)
+            Group {
+                if store.isReady {
+                    WorkspaceScene(store: store, appearance: appearance, accent: accent)
+                } else {
+                    KeychainWelcome(accent: accent, accessFailed: store.keychainAccessFailed,
+                                    onContinue: store.continueFromWelcome)
+                }
+            }
+            .preferredColorScheme(appearance.scheme)
         }
         .defaultSize(width: 1080, height: 730)
         .windowStyle(.hiddenTitleBar)
@@ -27,11 +34,11 @@ struct PrismApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Task…") { NotificationCenter.default.post(name: .prismAddTask, object: nil) }
-                    .keyboardShortcut("n")
+                    .keyboardShortcut("n").disabled(!store.isReady)
             }
             CommandGroup(after: .newItem) {
                 Button("Quick Capture…") { NotificationCenter.default.post(name: .prismCapture, object: nil) }
-                    .keyboardShortcut(.space, modifiers: [.control, .shift])
+                    .keyboardShortcut(.space, modifiers: [.control, .shift]).disabled(!store.isReady)
                 Button("Sync Google Tasks") { Task { await store.refresh() } }.keyboardShortcut("r")
                     .disabled(store.account == nil || store.isDemo)
             }
@@ -41,22 +48,88 @@ struct PrismApp: App {
             }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { NotificationCenter.default.post(name: .prismSettings, object: nil) }
-                    .keyboardShortcut(",")
+                    .keyboardShortcut(",").disabled(!store.isReady)
             }
         }
 
         Window("Quick Capture", id: "capture") {
-            WindowCaptureScene(store: store, appearance: appearance, accent: accent)
-                .preferredColorScheme(appearance.scheme)
+            if store.isReady {
+                WindowCaptureScene(store: store, appearance: appearance, accent: accent)
+                    .preferredColorScheme(appearance.scheme)
+            } else {
+                OpenWelcomeButton()
+            }
         }
         .windowResizability(.contentSize)
         .commandsRemoved()
 
         MenuBarExtra("Prism Tasks", systemImage: "checkmark.diamond") {
-            MenuBarContents(store: store, appearance: appearance, accent: accent)
-                .preferredColorScheme(appearance.scheme)
+            if store.isReady {
+                MenuBarContents(store: store, appearance: appearance, accent: accent)
+                    .preferredColorScheme(appearance.scheme)
+            } else {
+                OpenWelcomeButton()
+            }
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private struct OpenWelcomeButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Open Prism Tasks") {
+            NSApp.activate()
+            openWindow(id: "workspace")
+        }
+        .padding()
+    }
+}
+
+private struct KeychainWelcome: View {
+    let accent: Accent
+    let accessFailed: Bool
+    let onContinue: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let palette = Palette(dark: colorScheme == .dark, style: accent)
+        VStack(spacing: 20) {
+            PrismMark(size: 88)
+            Text("Welcome to Prism Tasks")
+                .font(.system(size: 34, weight: .semibold)).tracking(-1)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Why Prism uses Keychain", systemImage: "lock.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(palette.accent)
+                Text("Prism stores your Google sign-in tokens in macOS Keychain so it can sync your tasks without asking you to sign in each time.")
+                Text("When you continue, macOS may ask for your Mac login password. Choose **Allow** to let Prism read its saved sign-in details.")
+                    .foregroundStyle(palette.muted)
+            }
+            .font(.system(size: 15))
+            .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(24)
+            .frame(width: 472)
+            .panel(palette)
+            if accessFailed {
+                Text("Prism couldn’t read your saved sign-in details. Unlock your Keychain and try again.")
+                    .foregroundStyle(palette.warning)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 440)
+            }
+            PrimaryButton(title: accessFailed ? "Try Again" : "Continue", icon: "arrow.right",
+                          palette: palette, action: onContinue)
+                .keyboardShortcut(.defaultAction)
+        }
+        .foregroundStyle(palette.ink)
+        .frame(minWidth: 820, maxWidth: .infinity, minHeight: 575, maxHeight: .infinity)
+        .background {
+            RadialGradient(colors: [palette.accentSoft, palette.canvas], center: .init(x: 0.5, y: 0.28),
+                           startRadius: 0, endRadius: 420)
+        }
     }
 }
 

@@ -50,7 +50,7 @@ struct GoogleTasksAPI: Sendable {
 
     func snapshot() async throws -> TaskSnapshot {
         let lists = try await lists()
-        let tasks = try await withThrowingTaskGroup(of: (String, [GoogleTask]).self) { group in
+        let tasksByList = try await withThrowingTaskGroup(of: (String, [GoogleTask]).self) { group in
             var remaining = lists.makeIterator()
             for _ in 0..<4 {
                 guard let list = remaining.next() else { break }
@@ -65,7 +65,7 @@ struct GoogleTasksAPI: Sendable {
             }
             return result
         }
-        return TaskSnapshot(lists: lists, tasks: tasks)
+        return TaskSnapshot(lists: lists, tasks: tasksByList)
     }
 
     func save(_ draft: TaskDraft, original: GoogleTask? = nil) async throws -> GoogleTask {

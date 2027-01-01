@@ -10,7 +10,7 @@ struct PrismCLI {
             case .help:
                 print(PrismArguments.help)
             case .version:
-                print("Prism CLI 0.1.0")
+                print("Prism CLI 0.1.1")
             case .run(let request):
                 let socket = try openSocket()
                 defer { close(socket) }

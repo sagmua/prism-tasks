@@ -1,0 +1,104 @@
+---
+import Site from '../layouts/Site.astro';
+import AgentShowcase from '../components/AgentShowcase.astro';
+import PrismScreen from '../components/PrismScreen.astro';
+import AgentSetup from '../components/AgentSetup.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const asset = (name) => base + 'assets/' + name;
+const chapters = [
+  {
+    id: 'today', label: 'Today', title: 'Find your focus.',
+    copy: 'See what’s due, what’s overdue, and what you’ve already finished. Check off the next task and keep moving.',
+    alt: 'Prism’s Today view after completing a task, with the daily progress bar and overdue items visible.',
+  },
+  {
+    id: 'agents', label: 'AI chat', title: 'Stay in chat.',
+    copy: 'Check, create, or reschedule Google Tasks right in chat. Prism works with ChatGPT via Codex, Claude Code, Gemini CLI, and other agents that can run commands on your Mac.',
+  },
+  {
+    id: 'board', label: 'Board', title: 'See every list at once.',
+    copy: 'See tasks across all your lists. Move a card to another column and let Prism sync the change back to Google Tasks.',
+    alt: 'Prism’s board view, with task cards grouped into Studio, Personal, and Someday columns.',
+  },
+  {
+    id: 'calendar', label: 'Calendar', title: 'Give it a day.',
+    copy: 'See how the month is shaping up. Drag a task to a different date when plans change.',
+    alt: 'Prism’s calendar view, with task counts on the month grid and the selected day’s tasks below.',
+  },
+  {
+    id: 'capture', label: 'Quick Capture', title: 'Catch it before it’s gone.',
+    copy: 'Press Control–Shift–Space from any app. Jot down the task, pick a date, and get back to what you were doing.',
+    alt: 'Prism’s Quick Capture window above the Mac desktop, with a task title and due date selected.',
+  },
+];
+---
+<Site
+  title="Prism Tasks — A clearer view of what's next"
+  description="Manage Google Tasks from a native Mac workspace or ask a local AI agent to set reminders, list tasks, and update them for you."
+>
+  <section class="hero frame" aria-labelledby="headline">
+    <div class="hero-field" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="eyebrow">Google Tasks for Mac · macOS 14+</p>
+      <h1 id="headline">A clearer view of<br /> <em>what’s next.</em></h1>
+      <p class="hero-description">Plan your day on your Mac or ask your AI agent to handle Google Tasks right from the chat you’re already in.</p>
+      <div class="hero-actions">
+        <a class="button" href="https://github.com/sagmua/prism-tasks/releases/latest">Get Prism for Mac <span aria-hidden="true">↗</span></a>
+        <a class="button secondary-button" href="#agents">See Prism with AI <span aria-hidden="true">↓</span></a>
+        <a class="button secondary-button" href="https://ko-fi.com/sagmua"><span aria-hidden="true">♡</span> Support Prism on Ko-fi</a>
+      </div>
+      <p class="privacy-note">Try the demo, or <a href="https://github.com/sagmua/prism-tasks#connect-google-tasks">connect your own Google Cloud project</a> to sync tasks directly with Google. No Prism server in between. <a href={base + 'privacy.html'}>Privacy Policy</a></p>
+    </div>
+    <figure class="hero-screen screen">
+      <PrismScreen name="workspace" priority alt="The Prism Tasks workspace showing Today’s tasks in the macOS app." />
+    </figure>
+  </section>
+
+  <section id="features" class="tour frame" aria-labelledby="features-title">
+    <header class="section-title">
+      <h2 id="features-title">From a thought<br /> to a plan.</h2>
+      <p>Scroll through the workspace, or jump straight to a view.</p>
+    </header>
+    <div class="tour-layout" data-tour>
+      <div class="pin">
+        <div class="scenes">
+          {chapters.map(({ id, label, title, copy, alt }, index) => (
+            <article id={id} class="chapter" data-scene={id}>
+              <div class="chapter-copy">
+                <p class="eyebrow">0{index + 1} / 0{chapters.length} &nbsp; {label}</p>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+                {id === 'agents' && <a href="#setup">Connect an agent ↓</a>}
+              </div>
+              {id === 'agents' ? <AgentShowcase /> : (
+                <figure class="screen preview">
+                  <PrismScreen name={id} alt={alt} />
+                  {id === 'capture' && <div class="capture-strip" aria-hidden="true" style={`--dark-strip:url('${asset('capture-frames.webp')}');--light-strip:url('${asset('capture-frames-light.webp')}')`}></div>}
+                  {id === 'today' && <div class="before"><PrismScreen name="workspace" alt="" /></div>}
+                </figure>
+              )}
+            </article>
+          ))}
+        </div>
+        <nav class="tour-links" aria-label="Explore features">
+          {chapters.map(({ id, label }) => <a href={'#' + id}>{label}</a>)}
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <AgentSetup />
+
+  <section class="demo-finish frame" aria-labelledby="demo-finish-title">
+    <div>
+      <h2 id="demo-finish-title">Try it on sample tasks.</h2>
+      <p>Run this in your terminal, or ask your agent to run it. Demo mode doesn’t touch your Google Tasks.</p>
+    </div>
+    <pre class="terminal"><code>prism --demo tasks list</code></pre>
+  </section>
+
+  <script>
+    import '../scripts/tour.js';
+  </script>
+</Site>

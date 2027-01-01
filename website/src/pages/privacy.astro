@@ -1,0 +1,60 @@
+---
+import Site from '../layouts/Site.astro';
+---
+<Site title="Privacy Policy — Prism Tasks" description="The Prism Tasks privacy policy." page="privacy">
+  <article class="legal frame">
+  <h1>Privacy Policy</h1>
+  <p class="intro">This policy explains how Prism Tasks uses your Google account and task data, what stays on your Mac, and how to remove access.</p>
+
+  <section>
+    <h2>What Prism accesses and why</h2>
+    <ul>
+      <li><strong>Account details:</strong> Google’s OpenID Connect, email, and profile permissions let Prism identify your connected accounts and show your email address and display name when available. Prism uses your account ID to keep each account’s tasks separate.</li>
+      <li><strong>Google Tasks:</strong> The <code class="scope">https://www.googleapis.com/auth/tasks</code> permission lets Prism read and manage your lists and tasks. This includes list names, task titles and notes, due dates, completion status, order, and subtasks. Prism uses this access to show and refresh your workspace and to save changes you make in the app, Quick Capture, or the command-line tool (CLI).</li>
+      <li><strong>OAuth tokens:</strong> Google provides tokens that let Prism connect and keep syncing without asking you to sign in each time. You enter your Google password on Google’s sign-in page, not in Prism.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where data is stored</h2>
+    <p><strong>No Prism server receives or stores your account or task data.</strong> Your Mac connects directly to Google for sign-in and sync. Your synced lists and tasks live in Google Tasks.</p>
+    <ul>
+      <li><strong>macOS Keychain:</strong> Prism stores your OAuth tokens and any OAuth client configuration you import.</li>
+      <li><strong>App preferences:</strong> Prism saves account details, settings, and extra reminder dates on your Mac.</li>
+      <li><strong>Memory:</strong> Prism keeps your task lists in memory while the app runs.</li>
+      <li><strong>Notifications:</strong> If you enable reminders, Prism sends task titles and your account ID to macOS to schedule local notifications. Your notification settings control whether titles appear in previews.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Scripts and AI agents</h2>
+    <p>When the CLI is enabled, programs running under your macOS user account can read and change your tasks. To block this access, turn off <strong>Settings → Allow the local Prism CLI</strong>.</p>
+    <p>Prism doesn’t send tasks to an AI service on its own. If you let a cloud AI agent run the CLI or share its output with the agent, its provider may receive task details. The provider’s settings and privacy policy apply to that information.</p>
+  </section>
+
+  <section>
+    <h2>Google API data use</h2>
+    <p>Prism does not sell Google user data or use it for advertising, profiling, or AI training.</p>
+    <p>Prism Tasks’ use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy#limited-use">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+  </section>
+
+  <section>
+    <h2>Remove access or delete data</h2>
+    <ul>
+      <li><strong>On your Mac:</strong> Remove an account from Prism’s account menu to clear its saved tokens, account details, and reminders.</li>
+      <li><strong>At Google:</strong> Remove Prism from <a href="https://myaccount.google.com/connections">Google Account connections</a> to revoke its access.</li>
+    </ul>
+    <p>Neither action deletes your lists or tasks. You can delete them in Google Tasks.</p>
+  </section>
+
+  <section>
+    <h2>This website</h2>
+    <p>The site does not use advertising, analytics scripts, or tracking cookies. It saves your dark or light theme preference in your browser’s local storage; you can remove it by clearing site data. GitHub hosts the site and may log visits as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>For contributing or reporting issues, please <a href="https://github.com/sagmua/prism-tasks/issues/new">open an issue on GitHub</a>.</p>
+  </section>
+  </article>
+</Site>

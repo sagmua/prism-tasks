@@ -1,0 +1,80 @@
+---
+import '../styles/site.css';
+
+const { title, description, page = 'home' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const privacy = base + 'privacy.html';
+const terms = base + 'terms.html';
+const icon = base + 'assets/prism-icon.png';
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="icon" href={icon} type="image/png" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('prism-site-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch {
+        // A fresh visit or unavailable storage uses dark mode.
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header frame">
+      <a class="brand" href={base} aria-current={page === 'home' ? 'page' : undefined}>
+        <img src={icon} alt="" width="34" height="34" /> Prism Tasks
+      </a>
+      <nav aria-label="Main navigation">
+        <a href={base + '#features'}>Features</a>
+        <a href={privacy} aria-current={page === 'privacy' ? 'page' : undefined}>Privacy</a>
+        <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
+          <span class="sun" aria-hidden="true">☀</span>
+          <span class="moon" aria-hidden="true">☾</span>
+        </button>
+      </nav>
+    </header>
+
+    <main id="main"><slot /></main>
+
+    <footer class="site-footer frame">
+      <a class="brand" href={base}><img src={icon} alt="" width="30" height="30" /> Prism Tasks</a>
+      <nav aria-label="Footer">
+        <a href="https://ko-fi.com/sagmua">Support Prism on Ko-fi</a>
+        <a href={privacy} aria-current={page === 'privacy' ? 'page' : undefined}>Privacy Policy</a>
+        <a href={terms} aria-current={page === 'terms' ? 'page' : undefined}>Terms of Use</a>
+      </nav>
+    </footer>
+    <script>
+      const root = document.documentElement;
+      const button = document.querySelector('.theme-toggle');
+
+      if (button instanceof HTMLButtonElement) {
+        const updateLabel = () => {
+          const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+          button.title = `Switch to ${next} mode`;
+          button.setAttribute('aria-label', button.title);
+        };
+
+        updateLabel();
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+          root.dataset.theme = theme;
+          updateLabel();
+          try {
+            localStorage.setItem('prism-site-theme', theme);
+          } catch {
+            // The current page can still switch themes without storage.
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

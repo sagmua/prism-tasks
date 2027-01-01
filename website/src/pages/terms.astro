@@ -1,0 +1,42 @@
+---
+import Site from '../layouts/Site.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Site title="Terms of Use — Prism Tasks" description="The Prism Tasks terms of use." page="terms">
+  <article class="legal frame">
+  <h1>Terms of Use</h1>
+  <p class="intro">These terms cover the Prism Tasks Mac app, its command-line tool (CLI), and this website. See the <a href={base + 'privacy.html'}>Privacy Policy</a> for how Prism handles your data.</p>
+
+  <section>
+    <h2>Using Prism</h2>
+    <p>Prism Tasks is an independent app. Neither Google nor Apple is affiliated with it or endorses it.</p>
+    <p>Use Prism lawfully and only with accounts and data you have permission to access. Prism does not claim ownership of your tasks or lists. Your use of Google Tasks is subject to <a href="https://policies.google.com/terms">Google’s Terms of Service</a> and any restrictions set by your account administrator.</p>
+  </section>
+
+  <section>
+    <h2>Changes and automation</h2>
+    <p>Changes you make in Prism, including deletions, sync to Google Tasks. Deleting a task assigned from Google Docs or a Google Chat space also deletes the original task. To keep the original, unassign it in Docs or Chat instead.</p>
+    <p>Scripts and AI agents can make the same changes through the CLI. Review what an automation can do before giving it access.</p>
+  </section>
+
+  <section>
+    <h2>Sync and reminders</h2>
+    <p>Sync requires an internet connection and access to Google Tasks. macOS delivers scheduled reminders locally, subject to your notification settings. Keep backups of important information and use a separate alarm if missing a reminder could cause harm.</p>
+  </section>
+
+  <section>
+    <h2>Open-source license</h2>
+    <p>The Prism Tasks software is licensed under the <a href="https://opensource.org/license/mit">MIT License</a>. The license text included with the software governs your rights to copy, modify, and redistribute it. These terms do not limit those rights.</p>
+  </section>
+
+  <section>
+    <h2>Availability and warranties</h2>
+    <p>Prism is provided as is, without a promise of uninterrupted operation, compatibility with future versions of Google Tasks or macOS, or ongoing support. To the extent allowed by law, no warranties are made and the authors are not liable for claims or losses arising from use of the software. Nothing in these terms limits rights or remedies that cannot be waived under applicable law.</p>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <p>For questions about these terms, <a href="https://github.com/sagmua/prism-tasks/issues/new">open an issue on GitHub</a>.</p>
+  </section>
+  </article>
+</Site>

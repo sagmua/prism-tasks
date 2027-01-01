@@ -1,0 +1,1 @@
+Use the Prism CLI to manage my Google Tasks. Start with `prism --help`. Ask before deleting anything.

@@ -1,0 +1,55 @@
+---
+import setup from '../content/agent-setup.txt?raw';
+
+---
+<section class="frame setup" id="setup">
+    <details class="agent-setup">
+      <summary>Connect an agent to Prism</summary>
+      <ol>
+        <li>Use an agent that can run shell commands on that Mac under your user account. A chat with no access to your Mac can’t run the CLI directly.</li>
+        <li>Sign in to Prism and turn on <strong>Settings → Allow the local Prism CLI</strong>.</li>
+        <li>Paste this prompt into your agent’s chat.</li>
+      </ol>
+      <div class="setup-snippet">
+        <pre><code data-agent-prompt>{setup.trim()}</code></pre>
+        <button class="copy-prompt" type="button" hidden>Copy prompt</button>
+        <span class="copy-status" role="status"></span>
+      </div>
+      <p class="agent-note">The CLI runs on your Mac. If you use a cloud AI agent, its provider may receive the task details the agent reads.</p>
+      <p class="agent-note">If your agent can’t find prism, use <code>/Applications/Prism Tasks.app/Contents/MacOS/prism</code>.</p>
+    </details>
+</section>
+<script>
+  const details = document.querySelector<HTMLDetailsElement>('#setup details');
+  const link = document.querySelector<HTMLAnchorElement>('a[href="#setup"]');
+
+  function openSetup() {
+    if (details) details.open = true;
+  }
+
+  // Expand before native anchor navigation measures the destination, even on repeat clicks.
+  link?.addEventListener('click', (event) => {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) openSetup();
+  });
+  function syncHash() {
+    if (location.hash === '#setup') openSetup();
+  }
+  window.addEventListener('hashchange', syncHash);
+  syncHash();
+
+  const copy = document.querySelector('.copy-prompt');
+  const prompt = document.querySelector('[data-agent-prompt]');
+  const status = document.querySelector('.copy-status');
+
+  if (copy && prompt && status && navigator.clipboard) {
+    copy.removeAttribute('hidden');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(prompt.textContent.trim());
+        status.textContent = 'Copied.';
+      } catch {
+        status.textContent = 'Clipboard unavailable. Select and copy the instructions above.';
+      }
+    });
+  }
+</script>

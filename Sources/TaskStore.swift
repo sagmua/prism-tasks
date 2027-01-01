@@ -6,6 +6,8 @@ import Foundation
 final class TaskStore: ObservableObject {
     static let demo = GoogleAccount(sub: "demo", email: "Local demo", name: "Sample workspace")
 
+    @Published private(set) var isReady = false
+    @Published private(set) var keychainAccessFailed = false
     @Published private(set) var accounts: [GoogleAccount] = []
     @Published private(set) var selectedID: String?
     @Published private(set) var snapshot = TaskSnapshot()
@@ -36,6 +38,9 @@ final class TaskStore: ObservableObject {
     private var revision: [String: Int] = [:]
     private var signInTask: Task<Void, Never>?
     private var refreshLoop: Task<Void, Never>?
+    private static let welcomeKey = "keychain-welcome-completed"
+    private let loadTokens: (String) throws -> GoogleTokens?
+    private let loadClient: () throws -> DesktopClient?
     private let defaults: UserDefaults
     private let notifications: TaskNotifications?
     private var requestedNotificationPermission = false
@@ -44,7 +49,8 @@ final class TaskStore: ObservableObject {
     init(
         defaults: UserDefaults = .standard,
         notifications: TaskNotifications? = nil,
-        loadClient: () throws -> DesktopClient? = { try Vault.read(DesktopClient.self, key: Vault.configurationKey) },
+        loadClient: @escaping () throws -> DesktopClient? = { try Vault.read(DesktopClient.self, key: Vault.configurationKey) },
+        loadTokens: @escaping (String) throws -> GoogleTokens? = { try Vault.read(GoogleTokens.self, key: Vault.tokenKey($0)) },
         loadReleaseClient: () throws -> DesktopClient? = { try DesktopClient.bundled() }
     ) {
         self.defaults = defaults
@@ -53,23 +59,57 @@ final class TaskStore: ObservableObject {
            let saved = try? JSONDecoder().decode([String: [TaskKey: TaskDay]].self, from: stored) {
             reminders = saved
         }
-        if let stored = defaults.data(forKey: "accounts"),
-           let accounts = try? JSONDecoder().decode([GoogleAccount].self, from: stored) {
-            self.accounts = accounts
-        }
-        let last = defaults.string(forKey: "active-account")
-        selectedID = accounts.first(where: { $0.id == last })?.id ?? accounts.first?.id
+        self.loadClient = loadClient
+        self.loadTokens = loadTokens
         do {
             releaseClient = try loadReleaseClient()
         } catch {
             self.error = error.localizedDescription
         }
-        do {
-            personalClient = try loadClient()
-        } catch {
-            if releaseClient == nil && self.error == nil { self.error = error.localizedDescription }
+        if defaults.bool(forKey: Self.welcomeKey) {
+            openWorkspace()
         }
+    }
+
+    func continueFromWelcome() {
+        guard !isReady else { return }
+        openWorkspace()
+        if isReady { defaults.set(true, forKey: Self.welcomeKey) }
+    }
+
+    private func openWorkspace() {
+        let savedAccounts = defaults.data(forKey: "accounts").flatMap {
+            try? JSONDecoder().decode([GoogleAccount].self, from: $0)
+        } ?? []
+        let last = defaults.string(forKey: "active-account")
+        let activeID = savedAccounts.first(where: { $0.id == last })?.id ?? savedAccounts.first?.id
+
+        // Treat damaged entries like missing credentials so users can reconnect.
+        func credential<Value>(_ read: () throws -> Value?) throws -> Value? {
+            do { return try read() }
+            catch is DecodingError { return nil }
+        }
+
+        // Complete the initial Keychain reads before any scene can start syncing.
+        do {
+            personalClient = try credential(loadClient)
+            if let activeID {
+                access[activeID] = try credential { try loadTokens(activeID) }
+            }
+        } catch {
+            keychainAccessFailed = true
+            defaults.removeObject(forKey: Self.welcomeKey)
+            return
+        }
+
+        keychainAccessFailed = false
+        accounts = savedAccounts
+        selectedID = activeID
         hasConfiguration = signInClient != nil
+        if let activeID, access[activeID] == nil {
+            show(PrismError.reconnect, for: activeID, quiet: false)
+        }
+        isReady = true
     }
 
     var account: GoogleAccount? {
@@ -82,7 +122,7 @@ final class TaskStore: ObservableObject {
     private var signInClient: DesktopClient? { releaseClient ?? personalClient }
 
     func start() {
-        guard refreshLoop == nil else { return }
+        guard isReady, refreshLoop == nil else { return }
         refreshLoop = Task { [weak self] in
             await self?.refresh()
             await self?.refreshNotificationPermission()
@@ -119,7 +159,7 @@ final class TaskStore: ObservableObject {
 
     func configureCLI(enabled: Bool) {
         cliIssue = nil
-        guard enabled else {
+        guard isReady, enabled else {
             cliServer?.stop()
             cliServer = nil
             return
@@ -766,7 +806,7 @@ final class TaskStore: ObservableObject {
 
     private func api(for id: String, force: Bool = false) async throws -> GoogleTasksAPI {
         if let pending = refreshes[id] { return try await pending.value }
-        let stored = try access[id] ?? Vault.read(GoogleTokens.self, key: Vault.tokenKey(id))
+        let stored = try access[id] ?? loadTokens(id)
         guard let stored, let client = [releaseClient, personalClient].compactMap({ $0 })
             .first(where: { $0.clientID == stored.clientID }) else { throw PrismError.reconnect }
         if !force, stored.expiry.timeIntervalSinceNow > 60 {

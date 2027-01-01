@@ -26,6 +26,8 @@ With Prism running in the menu bar, press **Control–Shift–Space** from the d
 
 ## Install
 
+On first launch, choose **Continue** on the welcome screen. If macOS asks for Keychain access, choose **Allow** so Prism can read its saved Google sign-in details.
+
 ### Release DMG (recommended)
 
 1. Download the latest DMG from [GitHub Releases](https://github.com/sagmua/prism-tasks/releases).

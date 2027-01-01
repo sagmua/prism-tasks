@@ -141,6 +141,8 @@ struct Checks {
     @MainActor static func main() async {
         do {
             try testDates()
+            try testWelcome()
+            print("Passed first-launch Keychain gating and relaunch.")
             try testReleaseOAuth()
             try await testDemo()
             try await testNotifications()
@@ -172,6 +174,63 @@ struct Checks {
                     "Web OAuth clients must be rejected")
     }
 
+    @MainActor static func testWelcome() throws {
+        let suite = "PrismWelcomeChecks-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let account = GoogleAccount(sub: "test", email: "test@example.com", name: nil)
+        let other = GoogleAccount(sub: "other", email: "other@example.com", name: nil)
+        defaults.set(try JSONEncoder().encode([other, account]), forKey: "accounts")
+        defaults.set(account.id, forKey: "active-account")
+        let client = DesktopClient(clientID: "test.apps.googleusercontent.com", secret: nil)
+        var reads: [String] = []
+        var denied = true
+        let loadClient: () -> DesktopClient? = {
+            reads.append("client")
+            return nil
+        }
+        let loadTokens: (String) throws -> GoogleTokens? = { id in
+            reads.append(id)
+            if denied { throw PrismError.message("Access denied") }
+            return GoogleTokens(accessToken: "fixture", refreshToken: "fixture",
+                                expiry: Date().addingTimeInterval(3600), clientID: client.clientID)
+        }
+        func launch() -> TaskStore {
+            TaskStore(defaults: defaults, loadClient: loadClient, loadTokens: loadTokens, loadReleaseClient: { client })
+        }
+
+        let first = launch()
+        first.start()
+        try require(!first.isReady && first.account == nil && reads.isEmpty, "Startup must wait for Continue")
+        let reopened = launch()
+        try require(!reopened.isReady && reads.isEmpty, "Closing the welcome must not count as continuing")
+        reopened.continueFromWelcome()
+        try require(!reopened.isReady && reopened.account == nil && reopened.keychainAccessFailed,
+                    "Denied token access must leave the welcome visible with a retry")
+        try require(reads == ["client", account.id], "Only the active account token should be requested")
+        let afterDenial = launch()
+        try require(!afterDenial.isReady && reads.count == 2, "Denied access must not complete onboarding")
+        denied = false
+        reads.removeAll()
+        let observer = reopened.$isReady.sink { ready in
+            if ready { reads.append("ready") }
+        }
+        reopened.continueFromWelcome()
+        reopened.continueFromWelcome()
+        observer.cancel()
+        try require(reopened.isReady && !reopened.keychainAccessFailed && reopened.account?.id == account.id
+                    && reads == ["client", account.id, "ready"],
+                    "Continue must read the active token once before showing the workspace")
+        let next = launch()
+        try require(next.isReady && reads.count == 5, "Subsequent launches should go directly to the workspace")
+        let missing = TaskStore(defaults: defaults, loadClient: { client }, loadTokens: { _ in nil })
+        try require(missing.isReady && missing.needsReconnect, "Missing tokens must offer Google reconnection")
+        let damaged = TaskStore(defaults: defaults, loadClient: { client }, loadTokens: { _ in
+            try JSONDecoder().decode(GoogleTokens.self, from: Data())
+        })
+        try require(damaged.isReady && damaged.needsReconnect, "Damaged tokens must offer Google reconnection")
+    }
+
     @MainActor static func testReleaseOAuth() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let bundleURL = directory.appendingPathComponent("PrismOAuthTest.bundle")
@@ -200,6 +259,7 @@ struct Checks {
 
         let defaults = UserDefaults(suiteName: "PrismOAuthChecks-" + UUID().uuidString)!
         let source = TaskStore(defaults: defaults, loadClient: { nil }, loadReleaseClient: { nil })
+        source.continueFromWelcome()
         try require(!source.hasConfiguration && !source.usesReleaseClient, "A fresh source build must require client setup")
         let manual = TaskStore(defaults: defaults, loadClient: { client }, loadReleaseClient: { nil })
         try require(manual.hasConfiguration && !manual.usesReleaseClient, "Source builds must still recognize a personal client")
@@ -302,6 +362,7 @@ struct Checks {
 
     @MainActor static func testDemo() async throws {
         let store = TaskStore(defaults: UserDefaults(suiteName: "PrismChecks-" + UUID().uuidString)!, loadClient: { nil })
+        store.continueFromWelcome()
         store.useDemo()
         let sample = store.snapshot.items(in: store.lists[0])
         try require(store.isDemo && sample.contains { $0.depth == 1 }, "Demo needs nested tasks")
@@ -386,7 +447,8 @@ struct Checks {
             GoogleAccount(sub: "test-b", email: "beta@example.com", name: nil)
         ]
         defaults.set(try JSONEncoder().encode(accounts), forKey: "accounts")
-        let store = TaskStore(defaults: defaults, loadClient: { nil })
+        let store = TaskStore(defaults: defaults, loadClient: { nil }, loadTokens: { _ in nil })
+        store.continueFromWelcome()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("pcli-" + UUID().uuidString.prefix(10))
         let endpoint = directory.appendingPathComponent("control.sock")
         let server = try PrismSocketServer(endpoint: endpoint) { await store.respondToCLI($0) }

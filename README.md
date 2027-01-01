@@ -30,8 +30,8 @@ On first launch, choose **Continue** on the welcome screen. If macOS asks for Ke
 
 ### Release DMG (recommended)
 
-1. Download the latest DMG from [GitHub Releases](https://github.com/sagmua/prism-tasks/releases).
-2. Open it and drag **Prism Tasks** into **Applications**. The same DMG works on Apple silicon and Intel Macs running macOS 14 or later.
+1. Download the macOS ZIP from the [latest GitHub release](https://github.com/sagmua/prism-tasks/releases/latest) and unzip it.
+2. Open the extracted DMG and drag **Prism Tasks** into **Applications**. The same DMG works on Apple silicon and Intel Macs running macOS 14 or later.
 3. Open Prism. The download isn’t notarized, so macOS may block the first launch. If it does, verify you downloaded from the official release, then go to **System Settings → Privacy & Security → Open Anyway** and confirm.
 4. Choose **Explore Demo** to try Prism without signing in, or [set up Google Tasks](#connect-google-tasks) with your own Google Cloud project.
 
